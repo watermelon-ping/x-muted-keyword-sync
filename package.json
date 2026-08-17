@@ -1,0 +1,10 @@
+{
+  "name": "x-muted-keyword-sync",
+  "version": "0.1.5",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check shared.js && node --check background.js && node --check content.js && node --check popup.js && node --test"
+  }
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>X 隐藏字词同步器</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">v0.1.5</p>
+        <h1>X 隐藏字词同步器</h1>
+        <p class="intro">每行一个词，确认后逐条写入 X 原生设置。</p>
+      </header>
+
+      <section aria-labelledby="keywords-heading">
+        <div class="section-heading">
+          <h2 id="keywords-heading">本机词表</h2>
+          <span id="limit">最多 50 个有效词</span>
+        </div>
+        <label class="sr-only" for="keywords">隐藏字词，每行一个</label>
+        <textarea
+          id="keywords"
+          rows="10"
+          spellcheck="false"
+          placeholder="垃圾词&#10;spam phrase&#10;#不想看到的话题"
+        ></textarea>
+        <div class="counts" aria-live="polite">
+          <span>有效 <strong id="valid-count">0</strong></span>
+          <span>重复 <strong id="duplicate-count">0</strong></span>
+          <span>不支持 <strong id="unsupported-count">0</strong></span>
+        </div>
+        <p id="input-message" class="message" role="alert"></p>
+        <button id="start" class="primary" type="button" disabled>开始同步</button>
+      </section>
+
+      <section id="job-panel" class="job-panel" aria-labelledby="job-heading" hidden>
+        <div class="section-heading">
+          <h2 id="job-heading">同步任务</h2>
+          <span id="job-status"></span>
+        </div>
+        <progress id="job-progress" max="1" value="0" aria-label="同步进度"></progress>
+        <p id="job-position" class="muted"></p>
+        <p id="current-keyword"></p>
+        <p id="job-counts" class="muted"></p>
+        <p id="job-error" class="message" role="alert"></p>
+        <div class="actions">
+          <button id="view-x" type="button">查看 X 页面</button>
+          <button id="cancel" class="danger" type="button">取消</button>
+        </div>
+      </section>
+
+      <footer>
+        词表仅保存在本机。扩展不读取 Cookie，也不调用 X 私有 API。
+      </footer>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
