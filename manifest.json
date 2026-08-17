@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "X 隐藏字词同步器",
-  "description": "将本机词表逐条写入 X 的原生隐藏字词设置。",
-  "version": "0.1.5",
+  "description": "同步 X 原生隐藏字词，并在本机隐藏显示名称命中的回复和通知。",
+  "version": "0.2.0",
   "minimum_chrome_version": "102",
   "permissions": [
     "storage"
@@ -41,6 +41,19 @@
       ],
       "css": [
         "content.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://x.com/*"
+      ],
+      "js": [
+        "name-rules.js",
+        "name-filter.js"
+      ],
+      "css": [
+        "name-filter.css"
       ],
       "run_at": "document_idle"
     }

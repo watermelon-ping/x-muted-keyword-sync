@@ -1,11 +1,21 @@
 import { MAX_BATCH_SIZE, parseKeywordText } from "./shared.js";
 
+const parseNameFilterText = globalThis.XMutedNameRules.parseText;
+
 const elements = {
+  tabs: [...document.querySelectorAll('[role="tab"]')],
+  keywordsTab: document.getElementById("keywords-tab"),
+  keywordsPanel: document.getElementById("keywords-panel"),
   keywords: document.getElementById("keywords"),
   validCount: document.getElementById("valid-count"),
   duplicateCount: document.getElementById("duplicate-count"),
   unsupportedCount: document.getElementById("unsupported-count"),
   inputMessage: document.getElementById("input-message"),
+  nameFilters: document.getElementById("name-filters"),
+  nameValidCount: document.getElementById("name-valid-count"),
+  nameDuplicateCount: document.getElementById("name-duplicate-count"),
+  nameUnsupportedCount: document.getElementById("name-unsupported-count"),
+  nameMessage: document.getElementById("name-message"),
   start: document.getElementById("start"),
   panel: document.getElementById("job-panel"),
   status: document.getElementById("job-status"),
@@ -19,8 +29,20 @@ const elements = {
 };
 
 let parsed = parseKeywordText("");
+let parsedNameFilters = parseNameFilterText("", MAX_BATCH_SIZE);
 let currentJob = null;
-let saveTimer = null;
+let keywordSaveTimer = null;
+
+function activateTab(tab, focus = true) {
+  for (const candidate of elements.tabs) {
+    const selected = candidate === tab;
+    candidate.setAttribute("aria-selected", String(selected));
+    candidate.tabIndex = selected ? 0 : -1;
+    document.getElementById(candidate.getAttribute("aria-controls")).hidden =
+      !selected;
+  }
+  if (focus) tab.focus();
+}
 
 function send(message) {
   return new Promise((resolve) => {
@@ -40,9 +62,9 @@ function storageGet(key) {
   });
 }
 
-function storageSet(value) {
+function storageSet(values) {
   return new Promise((resolve) => {
-    chrome.storage.local.set({ keywordsText: value }, resolve);
+    chrome.storage.local.set(values, resolve);
   });
 }
 
@@ -68,6 +90,38 @@ function renderInput() {
     Boolean(currentJob && currentJob.status === "running");
 }
 
+function renderNameFilters() {
+  parsedNameFilters = parseNameFilterText(
+    elements.nameFilters.value,
+    MAX_BATCH_SIZE
+  );
+  elements.nameValidCount.textContent = String(parsedNameFilters.valid.length);
+  elements.nameDuplicateCount.textContent = String(
+    parsedNameFilters.duplicates.length
+  );
+  elements.nameUnsupportedCount.textContent = String(
+    parsedNameFilters.unsupported.length
+  );
+
+  if (parsedNameFilters.tooMany) {
+    elements.nameMessage.textContent =
+      "超过 " + MAX_BATCH_SIZE + " 个，仅前 " + MAX_BATCH_SIZE + " 个生效。";
+  } else if (parsedNameFilters.unsupported.length) {
+    elements.nameMessage.textContent =
+      "无效或会匹配空文本的正则，已排除：" +
+      parsedNameFilters.unsupported.join("、");
+  } else {
+    elements.nameMessage.textContent = "";
+  }
+}
+
+function saveNameFilters() {
+  return storageSet({
+    nameFiltersText: elements.nameFilters.value,
+    nameFilters: parsedNameFilters.valid.slice(0, MAX_BATCH_SIZE)
+  });
+}
+
 function jobStatus(job) {
   return {
     running: job.phase === "submitted" ? "等待 X 确认" : "进行中",
@@ -78,11 +132,17 @@ function jobStatus(job) {
 }
 
 function renderJob(job) {
+  const previousJobId = currentJob?.id;
   currentJob = job;
+  elements.keywordsPanel.dataset.jobStatus = job?.status || "";
   elements.panel.hidden = !job;
   if (!job) {
     renderInput();
     return;
+  }
+
+  if (job.status === "running" && job.id !== previousJobId) {
+    activateTab(elements.keywordsTab, false);
   }
 
   const total = job.items.length;
@@ -103,6 +163,10 @@ function renderJob(job) {
     " · 失败 " + job.failed.length;
   elements.error.textContent = job.error || "";
   elements.view.disabled = !Number.isInteger(job.tabId);
+  elements.progress.hidden = job.status !== "running";
+  elements.position.hidden = job.status !== "running";
+  elements.current.hidden = job.status !== "running";
+  elements.cancel.hidden = job.status !== "running";
   elements.cancel.disabled = job.status !== "running";
   renderInput();
 }
@@ -112,16 +176,40 @@ async function refreshJob() {
   if (response.ok) renderJob(response.job);
 }
 
+elements.tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => activateTab(tab));
+  tab.addEventListener("keydown", (event) => {
+    let next = index;
+    if (event.key === "ArrowRight") next = (index + 1) % elements.tabs.length;
+    else if (event.key === "ArrowLeft") {
+      next = (index - 1 + elements.tabs.length) % elements.tabs.length;
+    } else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = elements.tabs.length - 1;
+    else return;
+
+    event.preventDefault();
+    activateTab(elements.tabs[next]);
+  });
+});
+
 elements.keywords.addEventListener("input", () => {
   renderInput();
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => void storageSet(elements.keywords.value), 200);
+  clearTimeout(keywordSaveTimer);
+  keywordSaveTimer = setTimeout(
+    () => void storageSet({ keywordsText: elements.keywords.value }),
+    200
+  );
+});
+
+elements.nameFilters.addEventListener("input", () => {
+  renderNameFilters();
+  void saveNameFilters();
 });
 
 elements.start.addEventListener("click", async () => {
   renderInput();
   if (elements.start.disabled) return;
-  await storageSet(elements.keywords.value);
+  await storageSet({ keywordsText: elements.keywords.value });
 
   const confirmed = confirm(
     "将向当前登录的 X 账号写入 " + parsed.valid.length + " 个隐藏字词。\n\n" +
@@ -169,6 +257,9 @@ elements.cancel.addEventListener("click", async () => {
 });
 
 elements.keywords.value = await storageGet("keywordsText");
+elements.nameFilters.value = await storageGet("nameFiltersText");
 renderInput();
+renderNameFilters();
+await saveNameFilters();
 await refreshJob();
 setInterval(() => void refreshJob(), 700);

@@ -1,0 +1,3 @@
+article[data-testid="tweet"][data-x-mks-name-hidden] {
+  display: none !important;
+}

@@ -9,52 +9,114 @@
   <body>
     <main>
       <header>
-        <p class="eyebrow">v0.1.5</p>
-        <h1>X 隐藏字词同步器</h1>
-        <p class="intro">每行一个词，确认后逐条写入 X 原生设置。</p>
+        <div class="title-row">
+          <h1>X 隐藏字词同步器</h1>
+          <span class="version">v0.2.0</span>
+        </div>
+        <p class="intro">本地过滤显示名称，并同步 X 原生隐藏词。</p>
       </header>
 
-      <section aria-labelledby="keywords-heading">
+      <div class="tabs" role="tablist" aria-label="过滤功能">
+        <button
+          id="name-tab"
+          class="tab"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="name-panel"
+        >名称过滤</button>
+        <button
+          id="keywords-tab"
+          class="tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="keywords-panel"
+          tabindex="-1"
+        >隐藏词同步</button>
+      </div>
+
+      <section
+        id="name-panel"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="name-tab"
+      >
         <div class="section-heading">
-          <h2 id="keywords-heading">本机词表</h2>
-          <span id="limit">最多 50 个有效词</span>
+          <h2>显示名称过滤</h2>
+          <span class="section-note">仅本机 · 最多 50 个</span>
         </div>
-        <label class="sr-only" for="keywords">隐藏字词，每行一个</label>
+        <p class="section-description">
+          普通行按文字匹配；/pattern/flags 按正则匹配。只隐藏回复和通知。
+        </p>
+        <label class="sr-only" for="name-filters">显示名称过滤词，每行一个</label>
         <textarea
-          id="keywords"
-          rows="10"
+          id="name-filters"
+          rows="8"
           spellcheck="false"
-          placeholder="垃圾词&#10;spam phrase&#10;#不想看到的话题"
+          placeholder="男士&#10;/💞|🍁|💊/u&#10;/同城|上门|线下|选妃/u"
         ></textarea>
         <div class="counts" aria-live="polite">
-          <span>有效 <strong id="valid-count">0</strong></span>
-          <span>重复 <strong id="duplicate-count">0</strong></span>
-          <span>不支持 <strong id="unsupported-count">0</strong></span>
+          <span>有效 <strong id="name-valid-count">0</strong></span>
+          <span>重复 <strong id="name-duplicate-count">0</strong></span>
+          <span>无效 <strong id="name-unsupported-count">0</strong></span>
         </div>
-        <p id="input-message" class="message" role="alert"></p>
-        <button id="start" class="primary" type="button" disabled>开始同步</button>
+        <p id="name-message" class="message" role="alert"></p>
       </section>
 
-      <section id="job-panel" class="job-panel" aria-labelledby="job-heading" hidden>
-        <div class="section-heading">
-          <h2 id="job-heading">同步任务</h2>
-          <span id="job-status"></span>
+      <section
+        id="keywords-panel"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="keywords-tab"
+        hidden
+      >
+        <div class="sync-editor">
+          <div class="section-heading">
+            <h2>原生隐藏词</h2>
+            <span id="limit">最多 50 个有效词</span>
+          </div>
+          <p class="section-description">
+            每行一个，确认后逐条写入当前登录的 X 账号。
+          </p>
+          <label class="sr-only" for="keywords">隐藏字词，每行一个</label>
+          <textarea
+            id="keywords"
+            rows="8"
+            spellcheck="false"
+            placeholder="垃圾词&#10;spam phrase&#10;#不想看到的话题"
+          ></textarea>
+          <div class="counts" aria-live="polite">
+            <span>有效 <strong id="valid-count">0</strong></span>
+            <span>重复 <strong id="duplicate-count">0</strong></span>
+            <span>不支持 <strong id="unsupported-count">0</strong></span>
+          </div>
+          <p id="input-message" class="message" role="alert"></p>
+          <button id="start" class="primary" type="button" disabled>开始同步</button>
         </div>
-        <progress id="job-progress" max="1" value="0" aria-label="同步进度"></progress>
-        <p id="job-position" class="muted"></p>
-        <p id="current-keyword"></p>
-        <p id="job-counts" class="muted"></p>
-        <p id="job-error" class="message" role="alert"></p>
-        <div class="actions">
-          <button id="view-x" type="button">查看 X 页面</button>
-          <button id="cancel" class="danger" type="button">取消</button>
+
+        <div id="job-panel" class="job-panel" aria-labelledby="job-heading" hidden>
+          <div class="section-heading">
+            <h2 id="job-heading">同步任务</h2>
+            <span id="job-status"></span>
+          </div>
+          <progress id="job-progress" max="1" value="0" aria-label="同步进度"></progress>
+          <p id="job-position" class="muted"></p>
+          <p id="current-keyword"></p>
+          <p id="job-counts" class="muted"></p>
+          <p id="job-error" class="message" role="alert"></p>
+          <div class="actions">
+            <button id="view-x" type="button">查看 X 页面</button>
+            <button id="cancel" class="danger" type="button">取消</button>
+          </div>
         </div>
       </section>
 
       <footer>
-        词表仅保存在本机。扩展不读取 Cookie，也不调用 X 私有 API。
+        词表仅存本机；名称过滤仅改显示；不读取 Cookie 或调用 X 私有 API。
       </footer>
     </main>
+    <script src="name-rules.js"></script>
     <script type="module" src="popup.js"></script>
   </body>
 </html>
