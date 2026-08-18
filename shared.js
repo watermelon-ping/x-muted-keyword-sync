@@ -45,7 +45,7 @@ export function createSyncJob(items, id, startedAt = Date.now()) {
     tabId: null,
     sourceTabId: null,
     status: "running",
-    phase: "opening",
+    phase: "scanning",
     items: [...items],
     index: 0,
     successCount: 0,
@@ -53,6 +53,33 @@ export function createSyncJob(items, id, startedAt = Date.now()) {
     failed: [],
     startedAt,
     error: null
+  };
+}
+
+export function finishExistingScan(job, existingKeywords) {
+  const existing = new Set(
+    existingKeywords.map((keyword) => keyword.trim().toLowerCase())
+  );
+  const skipped = [];
+  const pending = [];
+
+  for (const keyword of job.items) {
+    (existing.has(keyword.toLowerCase()) ? skipped : pending).push(keyword);
+  }
+
+  return {
+    ...job,
+    items: [...skipped, ...pending],
+    index: skipped.length,
+    status: pending.length ? "running" : "completed",
+    phase: "opening",
+    skipped: [
+      ...job.skipped,
+      ...skipped.map((keyword) => ({
+        keyword,
+        reason: "X 已隐藏词列表中已存在"
+      }))
+    ]
   };
 }
 

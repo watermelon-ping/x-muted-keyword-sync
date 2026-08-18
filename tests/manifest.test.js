@@ -162,6 +162,24 @@ test("关键词字段的内联重复提示会被识别为跳过", async () => {
   );
 });
 
+test("同步前先读取 X 列表并跳过明确存在的词", async () => {
+  const [background, content] = await Promise.all([
+    readFile(root + "background.js", "utf8"),
+    readFile(root + "content.js", "utf8")
+  ]);
+  assert.match(background, /createProperties = \{ url: LIST_URL, active: true \}/);
+  assert.match(
+    background,
+    /job\.phase === "scanning"[\s\S]*finishExistingScan\(job, existingKeywords\)/
+  );
+  assert.match(content, /function visibleMutedKeywords\(\)/);
+  assert.match(content, /node\.nodeName === "IMG"[\s\S]*getAttribute\("alt"\)/);
+  assert.match(
+    content,
+    /current\.job\.phase === "scanning"[\s\S]*scanExistingKeywords\(\)/
+  );
+});
+
 test("运行时代码不读取 Cookie、不请求私有 API", async () => {
   const files = [
     "background.js",

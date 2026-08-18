@@ -9,6 +9,7 @@ import {
   createSyncJob,
   currentKeyword,
   failJob,
+  finishExistingScan,
   isXPostUrl,
   markFilling,
   markItemError,
@@ -136,7 +137,7 @@ async function startSync(message, sender) {
       active: true,
       currentWindow: true
     });
-    const createProperties = { url: ADD_URL, active: true };
+    const createProperties = { url: LIST_URL, active: true };
     if (Number.isInteger(sourceTab && sourceTab.windowId)) {
       createProperties.windowId = sourceTab.windowId;
     }
@@ -212,6 +213,14 @@ async function pageReady(message, sender) {
   }
 
   if (path === LIST_PATH) {
+    if (job.phase === "scanning") {
+      const existingKeywords = Array.isArray(message.existingKeywords)
+        ? message.existingKeywords.filter((keyword) => typeof keyword === "string")
+        : [];
+      job = await saveJob(finishExistingScan(job, existingKeywords));
+      await goToNext(job, false);
+      return { ok: true, command: "show", job };
+    }
     if (job.phase === "submitted") {
       job = await saveJob(markSuccess(job));
       await goToNext(job, false);

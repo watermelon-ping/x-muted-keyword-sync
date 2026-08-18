@@ -5,6 +5,7 @@
   const LIST_PATH = "/settings/muted_keywords";
   const FORM_TIMEOUT_MS = 15000;
   const SUBMIT_TIMEOUT_MS = 15000;
+  const LIST_SCAN_TIMEOUT_MS = 5000;
   const DUPLICATE_PATTERN = /already|duplicate|已存在|已经.*隐藏|重复/i;
   const SELECTORS = Object.freeze({
     main: "main",
@@ -194,6 +195,54 @@
 
   function pause(milliseconds) {
     return new Promise((resolve) => setTimeout(resolve, milliseconds));
+  }
+
+  function visibleMutedKeywords() {
+    return [...document.querySelectorAll('main [role="link"]')]
+      .filter((row) => row.querySelector("button"))
+      .flatMap((row) => {
+        const keyword = row.firstElementChild?.firstElementChild;
+        const nodes = keyword
+          ? [...keyword.childNodes].filter((node) =>
+              node.nodeType !== Node.TEXT_NODE || node.textContent.trim()
+            )
+          : [];
+        if (nodes.length !== 1) return [];
+
+        const node = nodes[0];
+        const value = node.nodeName === "IMG"
+          ? node.getAttribute("alt")
+          : node.textContent;
+        return value && value.trim() ? [value.trim()] : [];
+      });
+  }
+
+  async function scanExistingKeywords() {
+    const startedAt = Date.now();
+    while (
+      !document.querySelector(`main a[href="${ADD_PATH}"]`) &&
+      Date.now() - startedAt < LIST_SCAN_TIMEOUT_MS
+    ) {
+      await pause(100);
+    }
+
+    const found = new Set();
+    let stablePasses = 0;
+    let previousSize = -1;
+    while (
+      stablePasses < 3 &&
+      Date.now() - startedAt < LIST_SCAN_TIMEOUT_MS
+    ) {
+      for (const keyword of visibleMutedKeywords()) found.add(keyword);
+      stablePasses = found.size === previousSize ? stablePasses + 1 : 0;
+      previousSize = found.size;
+
+      const rows = [...document.querySelectorAll('main [role="link"]')]
+        .filter((row) => row.querySelector("button"));
+      rows.at(-1)?.scrollIntoView({ block: "end" });
+      await pause(200);
+    }
+    return [...found];
   }
 
   async function configureForm(controls, keyword) {
@@ -439,12 +488,16 @@
       render(current.job);
       if (current.job.status !== "running") return;
 
-      const response = await send({
+      const message = {
         type: "sync:page-ready",
         jobId: current.job.id,
         index: current.job.index,
         path: location.pathname
-      });
+      };
+      if (location.pathname === LIST_PATH && current.job.phase === "scanning") {
+        message.existingKeywords = await scanExistingKeywords();
+      }
+      const response = await send(message);
       await handleCommand(response);
     } finally {
       announcing = false;

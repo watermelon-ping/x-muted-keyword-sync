@@ -6,6 +6,7 @@ import {
   cancelJob,
   createSyncJob,
   failJob,
+  finishExistingScan,
   isXPostUrl,
   markFilling,
   markItemError,
@@ -61,6 +62,8 @@ test("成功、跳过与表单失败按顺序推进", () => {
   let job = createSyncJob(["一", "二", "三"], "job-1", 123);
   job = attachTab(job, 7, 6);
   assert.equal(job.sourceTabId, 6);
+  job = finishExistingScan(job, []);
+  assert.equal(job.phase, "opening");
   job = markSubmitted(markFilling(job));
   job = markSuccess(job);
   assert.equal(job.index, 1);
@@ -75,6 +78,29 @@ test("成功、跳过与表单失败按顺序推进", () => {
   assert.equal(job.status, "completed");
   assert.equal(job.index, 3);
   assert.deepEqual(job.failed, [{ keyword: "三", reason: "表单拒绝" }]);
+});
+
+test("同步前按 X 列表跳过已存在词，不再逐条打开表单", () => {
+  const job = finishExistingScan(
+    createSyncJob(["已有", "新增", "EMOJI 👺"], "job-scan"),
+    ["已有", "emoji 👺"]
+  );
+
+  assert.deepEqual(job.items, ["已有", "EMOJI 👺", "新增"]);
+  assert.equal(job.index, 2);
+  assert.equal(job.status, "running");
+  assert.equal(job.phase, "opening");
+  assert.deepEqual(job.skipped, [
+    { keyword: "已有", reason: "X 已隐藏词列表中已存在" },
+    { keyword: "EMOJI 👺", reason: "X 已隐藏词列表中已存在" }
+  ]);
+
+  const completed = finishExistingScan(
+    createSyncJob(["已有"], "job-all-existing"),
+    ["已有"]
+  );
+  assert.equal(completed.status, "completed");
+  assert.equal(completed.index, 1);
 });
 
 test("取消与系统性错误终止整批", () => {

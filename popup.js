@@ -124,7 +124,9 @@ function saveNameFilters() {
 
 function jobStatus(job) {
   return {
-    running: job.phase === "submitted" ? "等待 X 确认" : "进行中",
+    running: job.phase === "scanning"
+      ? "检查已有词"
+      : job.phase === "submitted" ? "等待 X 确认" : "进行中",
     completed: "已完成",
     cancelled: "已取消",
     failed: "已停止"
@@ -212,9 +214,9 @@ elements.start.addEventListener("click", async () => {
   await storageSet({ keywordsText: elements.keywords.value });
 
   const confirmed = confirm(
-    "将向当前登录的 X 账号写入 " + parsed.valid.length + " 个隐藏字词。\n\n" +
+    "将检查并同步当前登录的 X 账号中的 " + parsed.valid.length + " 个隐藏字词。\n\n" +
     "固定选项：主页时间线 + 通知、来自任何人、永久。\n" +
-    "扩展会打开一个可见标签页并逐条点击保存。\n\n继续吗？"
+    "扩展会先读取 X 已隐藏词列表，再逐条保存缺失词。\n\n继续吗？"
   );
   if (!confirmed) return;
 
